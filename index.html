@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>比重-糖度-酒精度计算器</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .calculator-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px M25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        p {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+            text-align: left;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1.2em;
+            text-align: center;
+            box-sizing: border-box;
+            -moz-appearance: textfield; /* Firefox */
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result-box {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            background-color: #ecf0f1;
+            min-height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            line-height: 1.4;
+        }
+        .result-success {
+            color: #27ae60;
+        }
+        .result-error {
+            color: #c0392b;
+            font-size: 1em;
+        }
+        .notes {
+            margin-top: 25px;
+            font-size: 0.8em;
+            color: #95a5a6;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <h1>比重-糖度-酒精度计算器</h1>
+        <p>输入比重(SG)读数，计算含糖量(Brix)及理论最高酒精度(Potential ABV)。</p>
+
+        <div class="input-group">
+            <label for="specificGravity">比重计读数 (SG / OG):</label>
+            <input type="number" id="specificGravity" placeholder="例如: 1.050" step="0.001">
+        </div>
+
+        <button onclick="calculateValues()">计算</button>
+
+        <div id="brixResult" class="result-box">
+            请在此处查看含糖量结果
+        </div>
+
+        <div id="abvResult" class="result-box">
+            请在此处查看理论酒精度结果
+        </div>
+
+        <div class="notes">
+            <strong>说明:</strong>
+            <ul>
+                <li><strong>比重(SG):</strong> 液体密度与水密度的比值。也称为初始比重(OG)。</li>
+                <li><strong>白利糖度(°Bx):</strong> 溶液中蔗糖的质量百分比。</li>
+                <li><strong>理论最高酒精度(Potential ABV):</strong> 假设溶液中的糖分被完全发酵（最终比重FG=1.000）时，可以达到的酒精度(ABV)估算值。</li>
+                <li><strong>注意:</strong> 比重计读数受温度影响，请尽量在比重计校准的温度下（通常是20°C）测量以获得最准确的结果。</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function calculateValues() {
+            const sgInput = document.getElementById('specificGravity');
+            const brixResultDiv = document.getElementById('brixResult');
+            const abvResultDiv = document.getElementById('abvResult');
+
+            // 1. 获取并转换输入值
+            const sg = parseFloat(sgInput.value);
+
+            // 2. 验证输入
+            if (isNaN(sg)) {
+                brixResultDiv.innerHTML = "请输入有效的数字！";
+                brixResultDiv.className = 'result-box result-error';
+                abvResultDiv.innerHTML = "";
+                abvResultDiv.className = 'result-box';
+                return;
+            }
+            if (sg < 0.9 || sg > 1.2) {
+                brixResultDiv.innerHTML = "请输入合理的比重值 (0.9 ~ 1.2)";
+                brixResultDiv.className = 'result-box result-error';
+                abvResultDiv.innerHTML = "";
+                abvResultDiv.className = 'result-box';
+                return;
+            }
+
+            // 3. 计算Brix/Plato
+            // 这是一个在酿造界广泛使用的高精度多项式转换公式
+            let brix = (((182.4601 * sg - 775.6821) * sg + 1262.7794) * sg - 669.5622);
+            if (brix < 0) brix = 0; // 修正精度误差导致的负数
+
+            // 4. 计算理论最高酒精度 (Potential ABV)
+            // 采用一个简化的、广泛接受的估算公式：ABV = (OG - 1) * 131.25
+            // 只有当比重大于水(1.000)时才有可发酵糖
+            let potentialAbv = (sg > 1.000) ? (sg - 1.000) * 131.25 : 0;
+
+            // 5. 显示结果
+            brixResultDiv.innerHTML = `含糖量 (Brix/Plato): <br><strong>${brix.toFixed(2)} °Bx</strong>`;
+            brixResultDiv.className = 'result-box result-success';
+
+            abvResultDiv.innerHTML = `理论最高酒精度 (Potential ABV): <br><strong>${potentialAbv.toFixed(2)} %</strong>`;
+            abvResultDiv.className = 'result-box result-success';
+        }
+
+        // 允许按回车键进行计算
+        document.getElementById('specificGravity').addEventListener('keyup', function(event) {
+            if (event.key === 'Enter') {
+                calculateValues();
+            }
+        });
+    </script>
+
+</body>
+</html>
